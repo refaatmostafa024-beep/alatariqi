@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AlaTariqi - اختبار الطابور وصورة السائق</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px; }
+    .box { border: 1px solid #ddd; border-radius: 10px; padding: 16px; margin-bottom: 20px; }
+    .queue-card { display: flex; gap: 12px; align-items: center; border: 1px solid #eee; border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+    .queue-card img, #preview-avatar { width: 64px; height: 64px; object-fit: cover; border-radius: 50%; background: #f2f2f2; }
+  </style>
+</head>
+<body>
+  <h1>AlaTariqi</h1>
+
+  <section class="box">
+    <h2>تحديث صورة السائق</h2>
+    <input type="file" id="driver-avatar-input" accept="image/jpeg,image/png,image/webp" />
+    <img id="preview-avatar" alt="معاينة صورة السائق" />
+    <p id="avatar-status"></p>
+  </section>
+
+  <section class="box">
+    <h2>رحلات الركاب (public_driver_queue)</h2>
+    <button id="refresh-queue-btn" type="button">تحديث القائمة</button>
+    <div id="passenger-queue-list"></div>
+  </section>
+
+  <script type="module">
+    import { supabase } from './supabaseClient.js';
+    import { uploadAndDisplayDriverAvatar } from './driver-avatar.js';
+    import { loadPassengerQueue } from './passenger-queue.js';
+
+    const inputEl = document.getElementById('driver-avatar-input');
+    const previewEl = document.getElementById('preview-avatar');
+    const statusEl = document.getElementById('avatar-status');
+    const queueListEl = document.getElementById('passenger-queue-list');
+    const refreshBtn = document.getElementById('refresh-queue-btn');
+
+    async function refreshQueue() {
+      try {
+        await loadPassengerQueue(supabase, queueListEl);
+      } catch (err) {
+        queueListEl.textContent = `تعذر تحميل القائمة: ${err.message}`;
+      }
+    }
+
+    inputEl.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        statusEl.textContent = 'جاري رفع الصورة...';
+        await uploadAndDisplayDriverAvatar(supabase, file, previewEl);
+        statusEl.textContent = 'تم تحديث الصورة بنجاح.';
+        await refreshQueue();
+      } catch (err) {
+        statusEl.textContent = err.message || 'حدث خطأ أثناء الرفع.';
+      }
+    });
+
+    refreshBtn.addEventListener('click', refreshQueue);
+    refreshQueue();
+  </script>
+</body>
+</html>
